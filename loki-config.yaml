@@ -1,0 +1,64 @@
+# ---- Configura autenticação ---- #
+auth_enabled: false 
+
+# ---- Configura os servidores HTTP e GRPc ---- #
+server:
+  http_listen_address: 0.0.0.0
+  http_listen_port: 3100
+  grpc_listen_port: 9096 # Usar o 0 desabilita o servidor GRPc
+  grpc_server_max_concurrent_streams: 1000 # Nº de conexões simultâneas GRPc permitidas
+  log_level: error # Há 4 tipos: debug, info (default), warn, error
+
+# ---- Configura valores compartilhados por todos os componentes do Loki ---- #
+common:
+  instance_addr: 127.0.0.1 # Endereço do Loki
+  path_prefix: /tmp/loki # Diretório base  para dados oficiais
+  storage: # Configura onde guardar chunks e índices
+    filesystem:
+      chunks_directory: /tmp/loki/chunks
+      rules_directory: /tmp/loki/rules
+  replication_factor: 1 # Quantidade de cópias de cada log que o Loki mantém
+  ring:
+    kvstore:
+      store: inmemory
+
+# ---- Configura otimizações de consultas ---- #
+query_range:
+  results_cache: # Cache de resultados para queries repetidas
+    cache:
+      embedded_cache: # Cache interno do Loki (RAM)
+        enabled: true # Ativa o cache 
+        max_size_mb: 100 # Limite de cache (MB)
+
+# ---- Controle de limites ---- #
+limits_config:
+  metric_aggregation_enabled: true # Permite criar métricas a partir de logs
+
+# ---- Configura como o Loki armazena e indexa dados ---- #
+schema_config:
+  configs:
+    - from: 2020-10-24 # Data a partir da qual o schema é válido
+      store: tsdb # Backend de armazenamento do index
+      object_store: filesystem # Onde os chuncks ficam armazenados 
+      schema: v13 # Versão do schema
+      index:
+        prefix: index_ # Prefixo dos arquivos de índice
+        period: 24h # Um arquivo de índice por dia
+
+# ---- Identifica padrões repetidos em logs para reduzir custos de armazenamento ---- #
+pattern_ingester:
+  enabled: true
+  metric_aggregation:
+    loki_address: localhost:3100
+
+# ---- Configura a definição de alertas baseados em logs ---- #
+ruler:
+  alertmanager_url: http://localhost:9093 # Endereço do Alertmanager
+
+# ---- Define como o Loki codifica / envia respostas ---- #
+frontend:
+  encoding: protobuf
+
+# ---- Envia métricas anônimas para a Grafana Labs ---- #
+analytics:
+  reporting_enabled: false

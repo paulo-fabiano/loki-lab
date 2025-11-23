@@ -1,0 +1,47 @@
+services:
+  loki:
+    image: grafana/loki
+    container_name: loki
+    volumes:
+      - "./loki-config.yaml:/mnt/config/loki-config.yaml"
+    command: -config.file=/mnt/config/loki-config.yaml
+    ports:
+      - "3100:3100"
+    networks:
+      - logs
+
+  promtail:
+    image: grafana/promtail
+    container_name: promtail
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+    - "./promtail-config.yaml:/etc/promtail/config.yml"
+    networks:
+      - logs
+    ports:
+      - "9080:9080"
+
+  fluent-bit:
+    image: fluent/fluent-bit
+    container_name: fluent-bit
+    volumes:
+      - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
+      - /var/log:/var/log
+    depends_on:
+      - loki
+    networks:
+      - logs
+  
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - logs
+
+networks:
+  logs:
+    driver: bridge
+    name: logs
+    external: false
